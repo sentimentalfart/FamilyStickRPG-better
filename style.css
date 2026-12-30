@@ -288,3 +288,222 @@ body {
     .scene-copy { padding: 22px; }
     .scene-copy p { min-height: 0; }
 }
+
+/* Cinematic park chase: rules live in a small card, never over a dark scrim. */
+#dogUI {
+    position: fixed;
+    inset: 50% auto auto 50%;
+    width: min(440px, calc(100vw - 32px));
+    height: auto;
+    padding: 26px;
+    gap: 8px;
+    transform: translate(-50%, -50%);
+    border: 1px solid #ffffff80;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #10243beF, #132b41eF) !important;
+    box-shadow: 0 24px 80px #04131f88, inset 0 1px #ffffff33;
+    color: #f8fafc;
+    pointer-events: none;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    z-index: 140;
+}
+#dogUI h2 {
+    margin: 6px 0;
+    color: #ffe08a;
+    font-size: clamp(26px, 6vw, 40px);
+    text-shadow: 0 3px 14px #ff9e4477;
+}
+#dogUI p {
+    margin: 2px 0;
+    color: #e4f3ff;
+    font-size: 16px;
+    line-height: 1.55;
+    text-shadow: none;
+}
+.dog-eyebrow {
+    color: #76e4c4;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .24em;
+}
+
+/* A richer, luminous storybook interface around the illustrated world. */
+body {
+    background-color: #071423;
+    background-image:
+        radial-gradient(ellipse at 50% 20%, #1d4661 0, transparent 58%),
+        linear-gradient(180deg, #071423, #101c2d);
+}
+#startScreen {
+    isolation: isolate;
+    background: transparent;
+    justify-content: center;
+}
+#startScreen::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    background:
+        radial-gradient(circle at 50% 38%, #f9c67450, transparent 22%),
+        radial-gradient(ellipse at 50% 112%, #147a7566, transparent 52%),
+        radial-gradient(ellipse at 20% 100%, #253e8055, transparent 35%),
+        linear-gradient(180deg, #091629, #152941 62%, #0b1f2e);
+}
+#startScreen h1 {
+    background: linear-gradient(180deg, #fff6c9 8%, #ffd27a 48%, #f09047 95%);
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(42px, 8vw, 82px);
+    filter: drop-shadow(0 10px 0 #793c2f) drop-shadow(0 22px 35px #020814);
+}
+#startScreen h2 { color: #c7e7f3; }
+.char-btn {
+    min-height: 130px;
+    border-width: 1px;
+    background: linear-gradient(155deg, #ffffff20, #071629e8), #1b3550;
+    box-shadow: 0 16px 36px #02081488, inset 0 1px #ffffff55;
+}
+.char-btn p { color: #c9d8e8; }
+#gameUI {
+    border-bottom: 1px solid #8bd7de55;
+    background:
+        linear-gradient(100deg, #08182aeF, #10243deF 48%, #08182aeF);
+    box-shadow: 0 10px 38px #02081499, 0 1px #ffffff20;
+}
+.stat-box {
+    border-color: #8bd7de35;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #ffffff20, #ffffff08);
+    color: #e8f7ff;
+    text-shadow: 0 1px 6px #0008;
+}
+.inventory-bar {
+    color: #bcd3df;
+    background: #061322eF;
+}
+#gameCanvas {
+    border: 1px solid #f8d598a0;
+    border-radius: 22px;
+    box-shadow: 0 0 0 6px #ffffff0a, 0 24px 90px #020a16c9, 0 0 55px #50c8d344;
+    z-index: 1;
+}
+.dialog-box {
+    border-color: #ffffff99;
+    box-shadow: 0 28px 100px #020814cc, 0 0 48px #67d9ec30;
+}
+.dialog-btn {
+    border: 1px solid #ffffff66;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #38bdf8, #2563eb);
+}
+.dialog-btn:hover { background: linear-gradient(145deg, #7dd3fc, #3b82f6); }
+.dpad-btn {
+    border: 1px solid #b9e7ff99;
+    background: #12324bb8;
+    box-shadow: 0 5px 18px #02081466, inset 0 1px #ffffff55;
+    backdrop-filter: blur(6px);
+}
+.action-btn {
+    border: 2px solid #ffd0a0;
+    background: linear-gradient(145deg, #fb7185, #c02655);
+    box-shadow: 0 8px 28px #c0265555, inset 0 1px #ffffff70;
+}
+.scene-card {
+    border-color: #c6eeff88;
+    box-shadow: 0 35px 120px #020814e0, 0 0 70px #54c8df30;
+}
+.scene-copy h2 { color: #f8fafc; }
+.scene-art {
+    position: relative;
+    overflow: hidden;
+}
+.scene-art::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(120deg, transparent 20%, #ffffff20 48%, transparent 72%);
+    transform: translateX(-100%);
+    animation: scene-shimmer 5s ease-in-out infinite;
+}
+@keyframes scene-shimmer {
+    40%, 100% { transform: translateX(100%); }
+}
+.world-panel {
+    position: fixed;
+    z-index: 5;
+    top: 52%;
+    width: 260px;
+    padding: 26px 24px;
+    overflow: hidden;
+    border: 1px solid #9eeaff55;
+    border-radius: 22px;
+    background:
+        radial-gradient(ellipse at 100% 0, #48a9cb25, transparent 55%),
+        linear-gradient(155deg, #142b41f2, #091827f2);
+    box-shadow: 0 22px 60px #02081499, inset 0 1px #ffffff24;
+    backdrop-filter: blur(12px);
+    transform: translateY(-50%);
+}
+.world-panel-left { left: 26px; }
+.world-panel-right { right: 26px; }
+.panel-kicker {
+    color: #86d9e6;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .16em;
+}
+.world-panel h2 {
+    margin: 13px 0 10px;
+    color: #fff1c8;
+    font: 700 23px Georgia, serif;
+    letter-spacing: -.03em;
+}
+.world-panel p {
+    color: #c0d1df;
+    font-size: 13px;
+    line-height: 1.65;
+}
+.world-panel small {
+    display: block;
+    margin-top: 18px;
+    color: #87a8bb;
+    font-size: 11px;
+    line-height: 1.6;
+}
+.panel-progress {
+    height: 7px;
+    margin: 22px 0 9px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #ffffff18;
+}
+.panel-progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #5ed4c0, #ffe08a);
+    box-shadow: 0 0 14px #5ed4c077;
+    transition: width .35s ease;
+}
+.world-panel strong { color: #fff0c4; font-size: 12px; }
+.panel-divider {
+    height: 1px;
+    margin: 20px 0;
+    background: linear-gradient(90deg, #9eeaff44, transparent);
+}
+.supply-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #ffffff12;
+    color: #b7cbd9;
+    font-size: 13px;
+}
+.supply-row strong { color: #fff1c8; }
+@media (max-width: 1050px) {
+    .world-panel { display: none; }
+}

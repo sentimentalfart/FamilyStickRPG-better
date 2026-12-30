@@ -92,6 +92,29 @@
         </div>
     </div>
 
+    <aside id="storyPanel" class="world-panel world-panel-left hidden" aria-label="Summer project">
+        <span class="panel-kicker">FAMILY SUMMER · 30 DAYS</span>
+        <h2>The backyard dream</h2>
+        <p>Build a place for everyone. Every board brings the treehouse closer to opening day.</p>
+        <div class="panel-progress"><span id="questProgress"></span></div>
+        <strong id="questBuildText">Frame 0 / 10</strong>
+        <div class="panel-divider"></div>
+        <p id="questObjective">Gather materials and build the first section.</p>
+        <small>Keep your fun up to make every effort count.</small>
+    </aside>
+
+    <aside id="packPanel" class="world-panel world-panel-right hidden" aria-label="Backpack and supplies">
+        <span class="panel-kicker">YOUR BACKPACK</span>
+        <h2>Build kit</h2>
+        <div class="supply-row"><span>Nails</span><strong id="questNails">0</strong></div>
+        <div class="supply-row"><span>Screws</span><strong id="questScrews">0</strong></div>
+        <div class="supply-row"><span>Lumber</span><strong id="questLumber">0</strong></div>
+        <div class="panel-divider"></div>
+        <div class="supply-row"><span>Companion</span><strong id="questCompanion">None</strong></div>
+        <div class="supply-row"><span>Energy</span><strong id="questEnergy">100</strong></div>
+        <small>Explore each stop for supplies, friends, and upgrades.</small>
+    </aside>
+
     <!-- MAIN CANVAS -->
     <canvas id="gameCanvas" class="hidden"></canvas>
 
@@ -116,8 +139,8 @@
     </div>
 
     <div id="dogUI" class="hidden overlay minigame-overlay">
+        <span class="dog-eyebrow">BACKYARD RUN</span>
         <h2>DOG ATTACK!</h2>
-        <p>Press Action/SPACE to jump fences!</p>
         <p id="dogMessage"></p>
     </div>
 

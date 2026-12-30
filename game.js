@@ -6,6 +6,16 @@ const ctx = canvas.getContext('2d');
 
 const startScreen = document.getElementById('startScreen');
 const gameUI = document.getElementById('gameUI');
+const storyPanel = document.getElementById('storyPanel');
+const packPanel = document.getElementById('packPanel');
+const questProgress = document.getElementById('questProgress');
+const questBuildText = document.getElementById('questBuildText');
+const questObjective = document.getElementById('questObjective');
+const questNails = document.getElementById('questNails');
+const questScrews = document.getElementById('questScrews');
+const questLumber = document.getElementById('questLumber');
+const questCompanion = document.getElementById('questCompanion');
+const questEnergy = document.getElementById('questEnergy');
 const dialogOverlay = document.getElementById('dialogOverlay');
 const dialogTitle = document.getElementById('dialogTitle');
 const dialogText = document.getElementById('dialogText');
@@ -199,6 +209,8 @@ function startGame(char) {
     state.character = char;
     startScreen.classList.add('hidden');
     gameUI.classList.remove('hidden');
+    storyPanel.classList.remove('hidden');
+    packPanel.classList.remove('hidden');
     canvas.classList.remove('hidden');
     isPlaying = true;
     updateUI();
@@ -292,6 +304,25 @@ function updateUI() {
     uiNails.innerText = state.nails;
     uiScrews.innerText = state.screws;
     uiLumber.innerText = state.lumber;
+    questNails.innerText = state.nails;
+    questScrews.innerText = state.screws;
+    questLumber.innerText = state.lumber;
+    questCompanion.innerText = state.companion || 'None';
+    questEnergy.innerText = `${Math.floor(state.energy)} / ${state.maxEnergy}`;
+    questBuildText.innerText = `Frame ${Math.min(state.treehouseBuildCount, 10)} / 10`;
+    questProgress.style.width = `${Math.min(state.treehouseBuildCount, 10) * 10}%`;
+    if (state.treehouseBuildCount < 10) {
+        const nextSection = state.treehouseBuildCount + 1;
+        questObjective.innerText = `Next section: ${nextSection * 2} nails, ${nextSection * 2} screws, and ${nextSection * 2} lumber.`;
+    } else {
+        const missingItems = [];
+        if (!state.hasTreehouseCouch) missingItems.push('couch');
+        if (!state.hasTreehouseTV) missingItems.push('TV');
+        if (!state.hasTreehouseLEDs) missingItems.push('LED lights');
+        questBuildText.innerText = 'Frame complete';
+        questProgress.style.width = '100%';
+        questObjective.innerText = missingItems.length ? `Finish the treehouse with a ${missingItems.join(', ')}.` : 'The treehouse is ready for opening day!';
+    }
 
     let items = [];
     if(state.hasAirlessBall) items.push('Airless Ball');
@@ -670,6 +701,8 @@ function triggerZone(zoneName) {
                             playSound("good");
                             isPlaying = false;
                             document.getElementById('gameUI').classList.add('hidden');
+                            storyPanel.classList.add('hidden');
+                            packPanel.classList.add('hidden');
                             document.getElementById('mobileGamepad').classList.add('hidden');
                             document.getElementById('winScreen').classList.remove('hidden');
                         });
@@ -882,6 +915,13 @@ function drawOverworld() {
     ctx.fillStyle = grass;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    const warmLight = ctx.createRadialGradient(770, 310, 12, 770, 310, 520);
+    warmLight.addColorStop(0, '#fff3b433');
+    warmLight.addColorStop(.55, '#ffe8a00c');
+    warmLight.addColorStop(1, '#ffe8a000');
+    ctx.fillStyle = warmLight;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     for (let y = 24; y < canvas.height; y += 58) {
         for (let x = 20; x < canvas.width; x += 64) {
             const shade = (Math.sin(x * 12.3 + y * 7.7) + 1) / 2;
@@ -891,6 +931,7 @@ function drawOverworld() {
             ctx.fill();
         }
     }
+    drawDaylight();
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -946,123 +987,300 @@ function drawTree(x, y, scale = 1) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    ctx.fillStyle = '#765033';
-    ctx.fillRect(-5, -18, 10, 30);
-    ctx.fillStyle = '#276749';
+    ctx.fillStyle = '#1a443c55';
     ctx.beginPath();
-    ctx.arc(-8, -22, 15, 0, Math.PI * 2);
-    ctx.arc(8, -25, 17, 0, Math.PI * 2);
-    ctx.arc(0, -38, 16, 0, Math.PI * 2);
+    ctx.ellipse(0, 8, 24, 9, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#48a568';
+    const trunk = ctx.createLinearGradient(-5, 0, 8, 0);
+    trunk.addColorStop(0, '#4f382a');
+    trunk.addColorStop(.55, '#9a6741');
+    trunk.addColorStop(1, '#54362b');
+    ctx.fillStyle = trunk;
+    ctx.fillRect(-5, -28, 11, 36);
+    const canopy = ctx.createRadialGradient(-10, -48, 3, 0, -34, 38);
+    canopy.addColorStop(0, '#a5e69a');
+    canopy.addColorStop(.38, '#4ab875');
+    canopy.addColorStop(1, '#17634e');
+    ctx.fillStyle = canopy;
+    ctx.shadowColor = '#123d3266';
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.arc(-5, -29, 8, 0, Math.PI * 2);
-    ctx.arc(10, -39, 7, 0, Math.PI * 2);
+    ctx.arc(-9, -29, 19, 0, Math.PI * 2);
+    ctx.arc(10, -34, 22, 0, Math.PI * 2);
+    ctx.arc(0, -49, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#dcfce755';
+    ctx.beginPath();
+    ctx.arc(-8, -47, 6, 0, Math.PI * 2);
+    ctx.arc(9, -55, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 }
 
+function drawDaylight() {
+    const hour = Math.floor(state.clockMinutes / 60) % 24;
+    if (hour >= 19 || hour < 6) {
+        ctx.fillStyle = '#101c43aa';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < 38; i++) {
+            const x = (i * 137 + 29) % canvas.width;
+            const y = (i * 191 + 47) % canvas.height;
+            const alpha = .3 + (Math.sin(performance.now() / 500 + i) + 1) * .25;
+            ctx.fillStyle = `rgba(223,242,255,${alpha})`;
+            ctx.beginPath(); ctx.arc(x, y, i % 7 === 0 ? 2 : 1, 0, Math.PI * 2); ctx.fill();
+        }
+    } else if (hour >= 17 || hour < 8) {
+        ctx.fillStyle = '#f9731680';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    const tick = performance.now() / 1400;
+    for (let i = 0; i < 16; i++) {
+        const x = (i * 113 + Math.sin(tick + i) * 24 + 20) % canvas.width;
+        const y = (i * 157 + Math.cos(tick * .7 + i) * 22 + 60) % canvas.height;
+        ctx.fillStyle = `rgba(255,244,172,${.16 + (Math.sin(tick + i) + 1) * .15})`;
+        ctx.beginPath(); ctx.arc(x, y, i % 4 === 0 ? 3 : 1.7, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
 function drawMapZone(z) {
-    const icons = {
-        Office: '💻', Bedroom: '🛏️', Garage: '🖨️', Treehouse: '🌳',
-        'Sope Creek': '🏫', 'Grace Marietta': '⛪', 'Taj House': '🏠',
-        'GP Center': '🛠️', 'Fugu Express': '🍣', 'Home Depot': '🪵',
-        'Sports Complex': '🏀', Wilderness: '🌲'
-    };
+    const cx = z.x + z.w / 2;
+    const cy = z.y + z.h / 2;
+    const rx = z.w / 2 - 7;
+    const ry = Math.min(78, Math.max(27, z.h * .36));
+    drawIsoPlatform(cx, cy, rx, ry, z.color);
+
+    if (z.name === 'Treehouse') {
+        drawTreehouseLandmark(z, cx, cy, ry);
+    } else if (z.name === 'Wilderness') {
+        for (let i = 0; i < 13; i++) {
+            const tx = z.x + 42 + (i * 61) % (z.w - 84);
+            const ty = z.y + 100 + (i * 37) % (z.h - 125);
+            drawTree(tx, ty, .72 + (i % 3) * .09);
+        }
+        ctx.strokeStyle = '#f5d894';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(z.x + 36, z.y + z.h - 26);
+        ctx.bezierCurveTo(z.x + 180, z.y + 90, z.x + 520, z.y + z.h - 70, z.x + z.w - 34, z.y + 72);
+        ctx.stroke();
+        drawLocationPlaque(z.label, cx, cy + ry * .68, z.w * .46);
+    } else {
+        drawDioramaBuilding(z, cx, cy, ry);
+    }
+}
+
+function drawIsoPlatform(cx, cy, rx, ry, color) {
     ctx.save();
-    ctx.shadowColor = '#17351c66';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 8;
-    ctx.fillStyle = z.color;
-    ctx.roundRect(z.x, z.y, z.w, z.h, 18);
+    ctx.shadowColor = '#071b2a99';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = '#24483f';
+    ctx.beginPath();
+    ctx.moveTo(cx - rx, cy);
+    ctx.lineTo(cx, cy + ry);
+    ctx.lineTo(cx, cy + ry + 22);
+    ctx.lineTo(cx - rx, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + ry);
+    ctx.lineTo(cx + rx, cy);
+    ctx.lineTo(cx + rx, cy + 12);
+    ctx.lineTo(cx, cy + ry + 22);
+    ctx.closePath();
     ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = '#ffffff70';
+
+    const top = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+    top.addColorStop(0, '#ffffff30');
+    top.addColorStop(.48, color);
+    top.addColorStop(1, '#0e2939');
+    ctx.fillStyle = top;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx, cy);
+    ctx.lineTo(cx, cy - ry);
+    ctx.lineTo(cx + rx, cy);
+    ctx.lineTo(cx, cy + ry);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#e8f9e877';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#ffffff19';
-    ctx.beginPath();
-    ctx.roundRect(z.x + 4, z.y + 4, z.w - 8, Math.min(42, z.h - 8), 14);
-    ctx.fill();
-    ctx.fillStyle = '#172033';
-    ctx.font = `bold ${z.w < 180 ? 15 : 19}px Verdana`;
-    ctx.shadowColor = '#ffffffaa';
-    ctx.shadowBlur = 1;
-    ctx.fillText(z.label, z.x + 12, z.y + 28, z.w - 24);
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
 
-    if (z.name === 'Treehouse') {
-        const cx = z.x + z.w / 2;
-        const progress = state.treehouseBuildCount;
-        ctx.fillStyle = '#694522';
-        ctx.fillRect(cx - 8, z.y + 88, 16, z.h - 105);
-        ctx.fillStyle = '#3b8253';
-        [[cx - 24, z.y + 86, 28], [cx + 21, z.y + 78, 30], [cx, z.y + 64, 34]].forEach(([x, y, r]) => {
-            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        });
-        if (progress > 0) {
-            ctx.fillStyle = '#c58a4b';
-            ctx.fillRect(z.x + 20, z.y + 152, z.w - 40, 8);
-            ctx.fillRect(z.x + 28, z.y + 124, z.w - 56, 7);
-            ctx.fillStyle = '#8e572f';
-            for (let i = 0; i < Math.min(progress, 10); i++) {
-                ctx.fillRect(z.x + 24 + (i % 5) * 20, z.y + 166 + Math.floor(i / 5) * 20, 18, 8);
-            }
-            ctx.fillStyle = '#fef3c7';
-            ctx.font = 'bold 14px Verdana';
-            ctx.fillText(`Build ${progress}/10`, z.x + 12, z.y + z.h - 42);
-            ctx.font = '12px Verdana';
-            ctx.fillText(`Couch ${state.hasTreehouseCouch ? '✓' : '○'}  TV ${state.hasTreehouseTV ? '✓' : '○'}  LEDs ${state.hasTreehouseLEDs ? '✓' : '○'}`, z.x + 12, z.y + z.h - 20);
-        } else {
-            ctx.fillStyle = '#fef3c7';
-            ctx.font = 'bold 14px Verdana';
-            ctx.fillText('Build your dream!', z.x + 12, z.y + z.h - 24);
-        }
-    } else if (z.name === 'Wilderness') {
-        ctx.fillStyle = '#1f6f54';
-        ctx.fillRect(z.x + 14, z.y + 54, z.w - 28, z.h - 68);
-        for (let i = 0; i < 12; i++) {
-            const tx = z.x + 35 + (i * 67) % (z.w - 70);
-            const ty = z.y + 84 + (i * 43) % (z.h - 100);
-            drawTree(tx, ty, .85);
-        }
-        ctx.fillStyle = '#f0d59c';
-        ctx.lineWidth = 14;
+    ctx.strokeStyle = '#ffffff24';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx + 12, cy);
+    ctx.lineTo(cx, cy - ry + 12);
+    ctx.lineTo(cx + rx - 12, cy);
+    ctx.moveTo(cx - rx + 15, cy + 2);
+    ctx.lineTo(cx, cy + ry - 10);
+    ctx.lineTo(cx + rx - 15, cy + 2);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawDioramaBuilding(z, cx, cy, ry) {
+    const width = Math.min(z.w * .58, 222);
+    const wallH = Math.min(58, Math.max(30, z.h * .43));
+    const roofH = Math.max(18, wallH * .52);
+    const baseY = cy + ry * .34;
+    const wallX = cx - width / 2;
+    const wallY = baseY - wallH;
+
+    ctx.save();
+    ctx.fillStyle = '#142f3880';
+    ctx.beginPath();
+    ctx.ellipse(cx + 5, baseY + 5, width * .72, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const side = ctx.createLinearGradient(wallX + width, 0, wallX + width + 20, 0);
+    side.addColorStop(0, '#c8a77c');
+    side.addColorStop(1, '#725945');
+    ctx.fillStyle = side;
+    ctx.beginPath();
+    ctx.moveTo(wallX + width, wallY + 3);
+    ctx.lineTo(wallX + width + 19, wallY + 15);
+    ctx.lineTo(wallX + width + 19, baseY + 8);
+    ctx.lineTo(wallX + width, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    const wall = ctx.createLinearGradient(wallX, wallY, wallX, baseY);
+    wall.addColorStop(0, '#fff4db');
+    wall.addColorStop(1, '#dfbd8d');
+    ctx.fillStyle = wall;
+    ctx.fillRect(wallX, wallY, width, wallH);
+
+    const roof = ctx.createLinearGradient(wallX, wallY - roofH, wallX + width, wallY + 5);
+    roof.addColorStop(0, '#fff0a8');
+    roof.addColorStop(.2, z.color);
+    roof.addColorStop(1, '#202c55');
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(wallX - 12, wallY + 4);
+    ctx.lineTo(cx, wallY - roofH);
+    ctx.lineTo(wallX + width + 12, wallY + 4);
+    ctx.lineTo(wallX + width, wallY + 13);
+    ctx.lineTo(cx, wallY - roofH + 12);
+    ctx.lineTo(wallX, wallY + 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fff1bf99';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wallX - 12, wallY + 4);
+    ctx.lineTo(cx, wallY - roofH);
+    ctx.lineTo(wallX + width + 12, wallY + 4);
+    ctx.stroke();
+
+    const doorW = Math.max(12, Math.min(19, width * .12));
+    const doorH = Math.min(30, wallH * .68);
+    const doorY = baseY - doorH;
+    ctx.fillStyle = '#73472f';
+    ctx.roundRect(cx - doorW / 2, doorY, doorW, doorH, [5, 5, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = '#ffd77b';
+    ctx.beginPath();
+    ctx.arc(cx + doorW * .23, doorY + doorH * .55, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const windowCount = width > 150 ? 4 : 2;
+    for (let i = 0; i < windowCount; i++) {
+        const wx = wallX + 12 + i * ((width - 32) / windowCount);
+        if (wx > cx - doorW && wx < cx + doorW) continue;
+        ctx.fillStyle = '#795c43';
+        ctx.roundRect(wx - 2, wallY + wallH * .35, 22, 24, 5);
+        ctx.fill();
+        const glow = ctx.createLinearGradient(wx, wallY, wx + 18, baseY);
+        glow.addColorStop(0, '#e2fbff');
+        glow.addColorStop(1, '#6cc9e6');
+        ctx.fillStyle = glow;
+        ctx.fillRect(wx, wallY + wallH * .35 + 2, 18, 20);
+        ctx.strokeStyle = '#fff9dc';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(z.x + 30, z.y + z.h - 34);
-        ctx.bezierCurveTo(z.x + 180, z.y + 60, z.x + 530, z.y + z.h - 60, z.x + z.w - 25, z.y + 60);
+        ctx.moveTo(wx + 9, wallY + wallH * .35 + 2);
+        ctx.lineTo(wx + 9, wallY + wallH * .35 + 22);
+        ctx.moveTo(wx, wallY + wallH * .35 + 12);
+        ctx.lineTo(wx + 18, wallY + wallH * .35 + 12);
         ctx.stroke();
-    } else {
-        const facadeY = z.y + Math.min(72, z.h * .48);
-        const facadeH = Math.max(18, z.h - (facadeY - z.y) - 12);
-        const facadeW = Math.min(z.w - 30, Math.max(60, z.w * .62));
-        const facadeX = z.x + (z.w - facadeW) / 2;
-        ctx.fillStyle = '#14203366';
-        ctx.roundRect(facadeX, facadeY + 5, facadeW, facadeH, 8);
-        ctx.fill();
-        ctx.fillStyle = '#fff2d9';
-        ctx.roundRect(facadeX, facadeY, facadeW, facadeH, 8);
-        ctx.fill();
-        ctx.fillStyle = z.color;
+    }
+
+    drawLocationPlaque(z.label, cx, cy + ry * .66, Math.min(z.w * .66, 230));
+    ctx.restore();
+}
+
+function drawTreehouseLandmark(z, cx, cy, ry) {
+    const platformY = cy + ry * .35;
+    const progress = state.treehouseBuildCount;
+    ctx.save();
+    ctx.fillStyle = '#593a2c';
+    ctx.fillRect(cx - 10, z.y + 96, 20, z.h - 118);
+    ctx.fillStyle = '#1d6a51';
+    ctx.shadowColor = '#0e3e3666';
+    ctx.shadowBlur = 16;
+    [[cx - 30, z.y + 86, 32], [cx + 27, z.y + 77, 35], [cx, z.y + 55, 42]].forEach(([x, y, r]) => {
+        const canopy = ctx.createRadialGradient(x - r * .35, y - r * .4, 4, x, y, r);
+        canopy.addColorStop(0, '#95e58c');
+        canopy.addColorStop(1, '#19724e');
+        ctx.fillStyle = canopy;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+    if (progress) {
+        const deckW = 74 + Math.min(progress, 10) * 4;
+        ctx.fillStyle = '#5e3828';
+        ctx.fillRect(cx - deckW / 2, platformY - 26, deckW, 9);
+        ctx.fillStyle = '#d5a15f';
+        for (let i = 0; i < 4; i++) {
+            ctx.fillRect(cx - deckW / 2 + i * (deckW / 4), platformY - 25, deckW / 4 - 2, 7);
+        }
+        ctx.fillStyle = '#8b5a34';
+        ctx.fillRect(cx - deckW / 2 + 7, platformY - 62, deckW - 14, 36);
+        ctx.fillStyle = '#c99150';
         ctx.beginPath();
-        ctx.moveTo(facadeX - 8, facadeY + 5);
-        ctx.lineTo(facadeX + facadeW / 2, facadeY - 20);
-        ctx.lineTo(facadeX + facadeW + 8, facadeY + 5);
+        ctx.moveTo(cx - deckW / 2, platformY - 61);
+        ctx.lineTo(cx, platformY - 87);
+        ctx.lineTo(cx + deckW / 2, platformY - 61);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#92d3ef';
-        const windows = Math.max(1, Math.floor(facadeW / 38));
-        for (let i = 0; i < windows; i++) {
-            ctx.fillRect(facadeX + 12 + i * ((facadeW - 28) / windows), facadeY + 14, 15, Math.max(10, facadeH * .35));
+        for (let i = 0; i < Math.min(progress, 10); i++) {
+            ctx.fillStyle = i % 2 ? '#efc47e' : '#a66c3d';
+            ctx.fillRect(cx - deckW / 2 + 8 + (i % 5) * 15, platformY - 54 + Math.floor(i / 5) * 14, 12, 9);
         }
-        ctx.fillStyle = '#8b5e3c';
-        ctx.fillRect(facadeX + facadeW / 2 - 8, facadeY + facadeH - Math.min(26, facadeH), 16, Math.min(26, facadeH));
-        ctx.font = '34px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-        ctx.fillText(icons[z.name] || '🏠', z.x + z.w - 46, z.y + z.h - 16);
     }
+    drawLocationPlaque(progress ? `Treehouse ${progress}/10` : 'Treehouse Project', cx, cy + ry * .7, 125);
+    if (progress >= 10) {
+        ctx.fillStyle = '#ffe184';
+        ctx.font = 'bold 12px Verdana';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Couch ${state.hasTreehouseCouch ? '✓' : '○'}  TV ${state.hasTreehouseTV ? '✓' : '○'}  LEDs ${state.hasTreehouseLEDs ? '✓' : '○'}`, cx, cy + ry * .98);
+        ctx.textAlign = 'start';
+    }
+    ctx.restore();
+}
+
+function drawLocationPlaque(text, x, y, maxWidth) {
+    ctx.save();
+    ctx.font = 'bold 13px Verdana';
+    const width = Math.min(maxWidth, ctx.measureText(text).width + 26);
+    ctx.fillStyle = '#092334e8';
+    ctx.shadowColor = '#06152177';
+    ctx.shadowBlur = 8;
+    ctx.roundRect(x - width / 2, y - 15, width, 25, 9);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#f8d68caa';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#fff4d6';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x, y + 2, width - 12);
+    ctx.textAlign = 'start';
     ctx.restore();
 }
 
@@ -1293,7 +1511,15 @@ function animateBasketball() {
 // ----------------------------------------------------
 // Minigame: Dog Attack
 // ----------------------------------------------------
-let dogState = { x: 0, y: 300, isJumping: false, velocityY: 0, obstacles: [], frame: 0, type: 'Beignet', countdown: 3, lastTick: 0 };
+const DOG_GROUND_Y = 1080;
+const DOG_PLAYER_X = 235;
+const DOG_RUN_LENGTH = 480;
+const DOG_SPEED = 5.5;
+let dogState = {
+    x: 0, y: DOG_GROUND_Y, isJumping: false, velocityY: 0,
+    obstacles: [], frame: 0, nextObstacle: 10,
+    jumpSafetyFrames: 0, type: 'Beignet', countdown: 3, lastTick: 0
+};
 
 function triggerDogAttack() {
     let type = Math.random() > 0.5 ? 'Beignet' : 'Kylo & Finn';
@@ -1315,36 +1541,35 @@ function startDogCountdown(type) {
     dogState.type = type;
     dogState.obstacles = [];
     dogState.frame = 0;
-    dogState.y = 300;
+    dogState.nextObstacle = 10;
+    dogState.y = DOG_GROUND_Y;
+    dogState.isJumping = false;
+    dogState.velocityY = 0;
+    dogState.jumpSafetyFrames = 0;
     dogState.countdown = 3;
     dogState.lastTick = performance.now();
 
-    dogMessage.innerText = "Get Ready...";
+    document.querySelector('#dogUI h2').innerText = `${type.toUpperCase()} IS CHASING!`;
+    dogMessage.innerText = "Jump when a glowing fence marker reaches you. SPACE or ACTION to jump.";
 }
 
 function drawDogCountdown(currentTime) {
-    ctx.fillStyle = '#87CEEB'; // Sky blue
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawChaseWorld(currentTime);
+    drawChasingDogs(0);
+    drawRunnerCharacter(DOG_PLAYER_X, DOG_GROUND_Y, state.character, 0);
 
-    // Floor
-    ctx.strokeStyle = '#444';
-    ctx.beginPath(); ctx.moveTo(0, 320); ctx.lineTo(1200, 320); ctx.stroke();
-
-    let playerColor = state.character === 'Asher' ? '#3b82f6' : '#ef4444';
-    drawStickFigure(200, 300, playerColor);
-    drawStickFigure(50, 300, dogState.type === 'Beignet' ? '#d97706' : '#991b1b');
-
-    // Countdown text
-    ctx.fillStyle = '#facc15';
-    ctx.font = '80px Verdana';
+    ctx.save();
     ctx.textAlign = 'center';
-
-    if (dogState.countdown > 0) {
-        ctx.fillText(dogState.countdown, canvas.width/2, 200);
-    } else {
-        ctx.fillText("GO!", canvas.width/2, 200);
-    }
-    ctx.textAlign = 'left';
+    ctx.font = '900 142px Verdana';
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#172554bb';
+    ctx.fillStyle = '#fff7cf';
+    ctx.shadowColor = '#ffb703';
+    ctx.shadowBlur = 34;
+    const count = dogState.countdown > 0 ? dogState.countdown : 'GO!';
+    ctx.strokeText(count, canvas.width / 2, 390);
+    ctx.fillText(count, canvas.width / 2, 390);
+    ctx.restore();
 
     if (currentTime - dogState.lastTick > 1000) {
         dogState.countdown--;
@@ -1352,83 +1577,346 @@ function drawDogCountdown(currentTime) {
         if (dogState.countdown < 0) {
             playSound("dog");
             gameState = 'MINIGAME_DOG';
-            dogMessage.innerText = `${dogState.type} is chasing you! Jump the fences!`;
+            dogUI.classList.add('hidden');
+            keys[' '] = false;
         }
     }
 }
 
 function drawDogGame() {
-    ctx.fillStyle = '#87CEEB'; // Sky blue
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawChaseWorld(performance.now());
+    const progress = Math.min(1, dogState.frame / DOG_RUN_LENGTH);
+    drawChaseHUD(progress);
 
-    ctx.fillStyle = '#fff';
-    ctx.font = '20px Verdana';
-    ctx.fillText(`${dogState.type} Chase! Press SPACE to jump. Survive 500 frames. Frame: ${dogState.frame}/500`, 20, 40);
-
-    // Floor
-    ctx.strokeStyle = '#444';
-    ctx.beginPath(); ctx.moveTo(0, 320); ctx.lineTo(1200, 320); ctx.stroke();
-
-    // Player
-    if (keys[' '] && !dogState.isJumping) {
+    if ((keys[' '] || keys.w) && !dogState.isJumping) {
         dogState.isJumping = true;
-        dogState.velocityY = state.has3DShoes ? -18 : -15; // 3D shoes jump higher/faster
+        dogState.velocityY = state.has3DShoes ? -34 : -30;
+        dogState.jumpSafetyFrames = 75;
         keys[' '] = false;
+        keys.w = false;
     }
 
     if (dogState.isJumping) {
         dogState.y += dogState.velocityY;
-        dogState.velocityY += 1; // gravity
-        if (dogState.y >= 300) {
-            dogState.y = 300;
+        dogState.velocityY += 1.45;
+        if (dogState.y >= DOG_GROUND_Y) {
+            dogState.y = DOG_GROUND_Y;
             dogState.isJumping = false;
         }
     }
 
-    let playerColor = state.character === 'Asher' ? '#3b82f6' : '#ef4444';
-    drawStickFigure(200, dogState.y, playerColor);
+    drawChasingDogs(dogState.frame);
+    drawRunnerCharacter(DOG_PLAYER_X, dogState.y, state.character, dogState.frame);
 
-    // Dog (Behind player)
-    drawStickFigure(50, 300, dogState.type === 'Beignet' ? '#d97706' : '#991b1b');
-
-    // Obstacles
-    if (dogState.frame % 80 === 0) {
-        dogState.obstacles.push({ x: 1200, width: 20, height: 40 });
+    if (dogState.frame >= dogState.nextObstacle && dogState.nextObstacle < DOG_RUN_LENGTH - 150) {
+        dogState.obstacles.push({ x: canvas.width + 70, width: 76, height: 112 });
+        dogState.nextObstacle += 150;
     }
 
-    let speed = state.has3DShoes ? 10 : 8;
     for (let i = dogState.obstacles.length - 1; i >= 0; i--) {
-        let obs = dogState.obstacles[i];
-        obs.x -= speed;
+        const obs = dogState.obstacles[i];
+        obs.x -= DOG_SPEED;
+        drawFence(obs);
 
-        ctx.fillStyle = '#a16207'; // Fence color
-        ctx.fillRect(obs.x, 320 - obs.height, obs.width, obs.height);
-
-        // Collision (Player is roughly at x=200, width=16)
-        if (obs.x < 210 && obs.x + obs.width > 190 && dogState.y > 320 - obs.height - 20) {
-            // Hit!
+        const nearPlayer = obs.x < DOG_PLAYER_X + 52 && obs.x + obs.width > DOG_PLAYER_X - 36;
+        const airborne = dogState.isJumping && dogState.y < DOG_GROUND_Y - 24;
+        if (nearPlayer && !airborne && dogState.jumpSafetyFrames <= 0) {
             dogUI.classList.add('hidden');
-
-            if(dogState.type === 'Beignet') {
-                state.energy -= 30;
-                showDialog("You Got Caught!", "Beignet ate your lunch! -30 Energy", [{label: "Darn it", action: ()=>{}}]);
+            if (dogState.type === 'Beignet') {
+                state.energy = Math.max(0, state.energy - 10);
+                showDialog("Almost Got Away!", "Beignet caught up and stole a snack. -10 Energy. You'll get another chance!", [{label: "Keep Going", action: ()=>{}}]);
             } else {
-                state.strength = Math.max(0, state.strength - 20);
-                showDialog("You Got Caught!", "Kylo & Finn attacked! -20 Strength", [{label: "Ouch", action: ()=>{}}]);
+                state.strength = Math.max(0, state.strength - 5);
+                showDialog("Almost Got Away!", "Kylo & Finn caught up. -5 Strength. You'll get another chance!", [{label: "Keep Going", action: ()=>{}}]);
             }
             updateUI();
-            return; // Ends minigame, showDialog naturally switches to DIALOG state, then back to OVERWORLD
+            return;
         }
+        if (obs.x + obs.width < -20) dogState.obstacles.splice(i, 1);
     }
 
     dogState.frame++;
-    if (dogState.frame > 500) {
-        // Win!
+    if (dogState.jumpSafetyFrames > 0) dogState.jumpSafetyFrames--;
+    if (dogState.frame >= DOG_RUN_LENGTH) {
         dogUI.classList.add('hidden');
-        showDialog("Escaped!", "You managed to outrun the dogs!", [{label: "Phew", action: ()=>{}}]);
+        state.fun = Math.min(100, state.fun + 10);
+        showDialog("You Got Away!", `You outran ${dogState.type}! +10 Fun`, [{label: "Phew!", action: ()=>{}}]);
         updateUI();
     }
 }
+
+function drawChaseWorld(time) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const sky = ctx.createLinearGradient(0, 0, 0, 900);
+    sky.addColorStop(0, '#42b7f2');
+    sky.addColorStop(.55, '#c8f1ff');
+    sky.addColorStop(1, '#f9d39b');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const sun = ctx.createRadialGradient(710, 250, 8, 710, 250, 220);
+    sun.addColorStop(0, '#fff8c6dd');
+    sun.addColorStop(1, '#fff8c600');
+    ctx.fillStyle = sun;
+    ctx.fillRect(450, 0, 450, 520);
+    drawCloud(130 + Math.sin(time / 7000) * 26, 190, 1.05);
+    drawCloud(540 - Math.sin(time / 9000) * 34, 340, .7);
+
+    ctx.fillStyle = '#83bbba';
+    ctx.beginPath();
+    ctx.moveTo(0, 750); ctx.lineTo(0, 640); ctx.lineTo(120, 540); ctx.lineTo(260, 665);
+    ctx.lineTo(405, 520); ctx.lineTo(595, 700); ctx.lineTo(740, 565); ctx.lineTo(900, 675);
+    ctx.lineTo(900, 850); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5e9990';
+    ctx.beginPath();
+    ctx.moveTo(0, 795); ctx.lineTo(80, 700); ctx.lineTo(230, 760); ctx.lineTo(370, 635);
+    ctx.lineTo(520, 785); ctx.lineTo(690, 665); ctx.lineTo(900, 765); ctx.lineTo(900, 900);
+    ctx.lineTo(0, 900); ctx.closePath(); ctx.fill();
+
+    const meadow = ctx.createLinearGradient(0, 700, 0, 1400);
+    meadow.addColorStop(0, '#72b978');
+    meadow.addColorStop(.45, '#458f63');
+    meadow.addColorStop(1, '#1e5b53');
+    ctx.fillStyle = meadow;
+    ctx.fillRect(0, 700, 900, 700);
+
+    for (let i = 0; i < 15; i++) {
+        const x = i * 70 - 18;
+        const h = 60 + Math.sin(i * 2.1) * 28;
+        drawParkTree(x, 840 - h * .3, h);
+    }
+
+    ctx.fillStyle = '#315a5a';
+    ctx.beginPath();
+    ctx.moveTo(340, 760); ctx.lineTo(560, 760); ctx.lineTo(1030, 1400); ctx.lineTo(-130, 1400);
+    ctx.closePath(); ctx.fill();
+    const track = ctx.createLinearGradient(0, 760, 0, 1400);
+    track.addColorStop(0, '#788990');
+    track.addColorStop(.45, '#52656d');
+    track.addColorStop(1, '#344b55');
+    ctx.fillStyle = track;
+    ctx.beginPath();
+    ctx.moveTo(350, 770); ctx.lineTo(550, 770); ctx.lineTo(1010, 1400); ctx.lineTo(-110, 1400);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f3e4ab';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(345, 780); ctx.lineTo(-95, 1400);
+    ctx.moveTo(555, 780); ctx.lineTo(995, 1400);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fff3c4a0';
+    ctx.lineWidth = 7;
+    ctx.setLineDash([34, 40]);
+    ctx.lineDashOffset = -(dogState.frame * 4) % 74;
+    ctx.beginPath();
+    ctx.moveTo(450, 790); ctx.lineTo(450, 820); ctx.lineTo(470, 1400);
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
+function drawCloud(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#ffffffaa';
+    ctx.shadowColor = '#1971a055';
+    ctx.shadowBlur = 22;
+    [[0, 0, 50], [45, -18, 64], [100, 0, 46], [53, 10, 62]].forEach(([cx, cy, r]) => {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+}
+
+function drawParkTree(x, y, height) {
+    ctx.save();
+    ctx.fillStyle = '#60452f';
+    ctx.fillRect(x - 9, y - height * .38, 18, height * .42);
+    const leaves = ctx.createRadialGradient(x - 20, y - height * .82, 4, x, y - height * .72, height * .62);
+    leaves.addColorStop(0, '#81d47c');
+    leaves.addColorStop(.5, '#27845d');
+    leaves.addColorStop(1, '#15564d');
+    ctx.fillStyle = leaves;
+    ctx.shadowColor = '#103c3e88';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(x, y - height * .72, height * .44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawChaseHUD(progress) {
+    ctx.save();
+    ctx.fillStyle = '#0b1f30bb';
+    ctx.roundRect(32, 34, 836, 102, 26);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff55';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 26px Verdana';
+    ctx.fillText('THE GREAT BACKYARD ESCAPE', 58, 75);
+    ctx.font = '16px Verdana';
+    ctx.fillStyle = '#c9e6ef';
+    ctx.fillText('Jump with SPACE, W, or the red action button', 58, 111);
+    ctx.fillStyle = '#213c4b';
+    ctx.roundRect(600, 64, 230, 24, 12);
+    ctx.fill();
+    const bar = ctx.createLinearGradient(600, 0, 830, 0);
+    bar.addColorStop(0, '#34d399');
+    bar.addColorStop(1, '#facc15');
+    ctx.fillStyle = bar;
+    ctx.roundRect(600, 64, Math.max(12, 230 * progress), 24, 12);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px Verdana';
+    ctx.textAlign = 'center';
+    ctx.fillText('ESCAPE', 715, 82);
+    const hurdleAhead = dogState.obstacles.some(obstacle => obstacle.x < DOG_PLAYER_X + 520 && obstacle.x > DOG_PLAYER_X + 90);
+    const jumpNow = dogState.obstacles.some(obstacle => obstacle.x < DOG_PLAYER_X + 250 && obstacle.x > DOG_PLAYER_X + 70);
+    ctx.fillStyle = jumpNow ? '#ffca69' : '#c9e6ef';
+    ctx.font = jumpNow ? 'bold 17px Verdana' : 'bold 14px Verdana';
+    ctx.fillText(jumpNow ? 'JUMP NOW!' : hurdleAhead ? 'FENCE AHEAD' : 'KEEP RUNNING', 715, 119);
+    ctx.textAlign = 'start';
+    ctx.restore();
+}
+
+function drawFence(obstacle) {
+    const y = DOG_GROUND_Y;
+    const x = obstacle.x;
+    const h = obstacle.height;
+    ctx.save();
+    ctx.fillStyle = '#102b3555';
+    ctx.beginPath();
+    ctx.ellipse(x + obstacle.width / 2, y + 14, obstacle.width * .8, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const wood = ctx.createLinearGradient(x, y - h, x + obstacle.width, y);
+    wood.addColorStop(0, '#e7a65c');
+    wood.addColorStop(.5, '#a75f36');
+    wood.addColorStop(1, '#6a3c32');
+    ctx.fillStyle = wood;
+    ctx.roundRect(x + 4, y - h, 16, h, 6);
+    ctx.roundRect(x + obstacle.width - 20, y - h, 16, h, 6);
+    ctx.fill();
+    ctx.fillStyle = '#d99852';
+    ctx.roundRect(x, y - h + 20, obstacle.width, 18, 7);
+    ctx.roundRect(x, y - 46, obstacle.width, 18, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#f6c779';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y - h + 25); ctx.lineTo(x + obstacle.width - 10, y - 33);
+    ctx.moveTo(x + obstacle.width - 10, y - h + 25); ctx.lineTo(x + 10, y - 33);
+    ctx.stroke();
+    ctx.fillStyle = '#ffdf7d';
+    ctx.beginPath();
+    ctx.arc(x + obstacle.width / 2, y - h + 8, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawRunnerCharacter(x, y, character, frame) {
+    const color = character === 'Asher' ? '#2f80ed' : character === 'Elliot' ? '#ed4f5c' : '#d97706';
+    const running = !dogState.isJumping;
+    const stride = running ? Math.sin(frame * .35) * 12 : 0;
+    ctx.save();
+    ctx.fillStyle = '#082d2e66';
+    ctx.beginPath(); ctx.ellipse(x, y + 10, 35, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#243247';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y - 30); ctx.lineTo(x - 15 - stride, y - 4);
+    ctx.moveTo(x + 7, y - 30); ctx.lineTo(x + 15 + stride, y - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.roundRect(x - 27 - stride, y - 10, 23, 9, 5);
+    ctx.roundRect(x + 6 + stride, y - 10, 23, 9, 5);
+    ctx.fill();
+
+    const shirt = ctx.createLinearGradient(x - 25, y - 92, x + 25, y - 28);
+    shirt.addColorStop(0, '#ffffff');
+    shirt.addColorStop(.18, color);
+    shirt.addColorStop(1, '#172554');
+    ctx.fillStyle = shirt;
+    ctx.roundRect(x - 22, y - 88, 44, 60, 15);
+    ctx.fill();
+
+    ctx.strokeStyle = '#f2c7a5';
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 74); ctx.lineTo(x - 34, y - 48 + stride * .4);
+    ctx.moveTo(x + 18, y - 74); ctx.lineTo(x + 33, y - 58 - stride * .4);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f2c7a5';
+    ctx.beginPath(); ctx.ellipse(x, y - 105, 21, 25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#392c2c';
+    ctx.beginPath(); ctx.arc(x, y - 114, 21, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#172033';
+    ctx.beginPath(); ctx.arc(x - 7, y - 103, 2.5, 0, Math.PI * 2); ctx.arc(x + 7, y - 103, 2.5, 0, Math.PI * 2); ctx.fill();
+    if (character === 'Elliot') {
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(x - 24, y - 128, 48, 11);
+        ctx.fillRect(x + 6, y - 120, 24, 8);
+    } else {
+        ctx.fillStyle = '#facc15';
+        ctx.roundRect(x + 19, y - 74, 19, 39, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(x + 20, y - 76); ctx.lineTo(x + 12, y - 25); ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function drawDogCharacter(x, y, type, frame) {
+    const wag = Math.sin(frame * .42) * 13;
+    const coat = type === 'Beignet' ? '#c77b37' : type === 'Finn' ? '#746873' : '#4b3b42';
+    ctx.save();
+    ctx.fillStyle = '#082d2e66';
+    ctx.beginPath(); ctx.ellipse(x, y + 8, 49, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = coat;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(x - 27, y - 34); ctx.lineTo(x - 31 + wag * .2, y - 6);
+    ctx.moveTo(x + 14, y - 34); ctx.lineTo(x + 21 - wag * .2, y - 6);
+    ctx.moveTo(x - 42, y - 67); ctx.quadraticCurveTo(x - 72, y - 88 + wag, x - 54, y - 103);
+    ctx.stroke();
+    ctx.fillStyle = coat;
+    ctx.beginPath(); ctx.ellipse(x - 7, y - 61, 52, 31, -.08, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 30, y - 86, 29, 28, .15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#462d31';
+    ctx.beginPath();
+    ctx.ellipse(x + 19, y - 105, 11, 21, -.4, 0, Math.PI * 2);
+    ctx.ellipse(x + 44, y - 105, 11, 21, .4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f3d0ab';
+    ctx.beginPath(); ctx.ellipse(x + 47, y - 77, 17, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#19232d';
+    ctx.beginPath(); ctx.arc(x + 59, y - 80, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath(); ctx.arc(x + 36, y - 91, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(x + 5, y - 85); ctx.lineTo(x + 28, y - 78); ctx.stroke();
+    ctx.restore();
+}
+
+function drawChasingDogs(frame) {
+    if (dogState.type === 'Beignet') {
+        drawDogCharacter(95 + Math.sin(frame * .18) * 8, DOG_GROUND_Y, 'Beignet', frame);
+    } else {
+        drawDogCharacter(45 + Math.sin(frame * .18) * 5, DOG_GROUND_Y, 'Kylo', frame);
+        drawDogCharacter(145 + Math.cos(frame * .17) * 5, DOG_GROUND_Y, 'Finn', frame + 4);
+    }
+}
+
+canvas.addEventListener('pointerdown', () => {
+    if (gameState === 'MINIGAME_DOG') keys[' '] = true;
+});
 
 // ----------------------------------------------------
 // Main Game Loop
